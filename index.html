@@ -1,0 +1,222 @@
+# YuvaPay
+Demo page for e banking 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08080c">
+<title>YuvaPay Private</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#08080c;color:white;
+ font-family:Arial,sans-serif
+}
+main{max-width:480px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:29px;font-weight:900}
+.logo span{color:#a78bfa}
+.tag{color:#999;font-size:11px;letter-spacing:2px}
+.card{
+ background:#17151e;border:1px solid #342c40;
+ border-radius:19px;padding:19px;margin:18px 0
+}
+.balance{font-size:34px;font-weight:bold;margin:12px 0}
+.muted{color:#aaa;font-size:13px}
+label{display:block;margin:14px 0 7px;font-size:13px;color:#ccc}
+input,select,button{
+ width:100%;padding:14px;border-radius:11px;
+ border:1px solid #443950;background:#100e16;
+ color:white;font-size:15px
+}
+button{background:#7c3aed;border:0;font-weight:bold;margin-top:14px}
+.secondary{background:#292333}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#211c2b;border-radius:13px;padding:13px}
+.stat strong{display:block;margin-top:7px;font-size:18px}
+.notice{background:#281e37;padding:12px;border-radius:11px;color:#d7c6ff;font-size:12px;line-height:1.5}
+.transaction{padding:13px 0;border-top:1px solid #383040;font-size:14px}
+.transaction small{display:block;color:#999;margin-top:5px}
+footer{text-align:center;color:#777;font-size:12px;margin:25px 0}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+ <div>
+  <div class="logo">Yuva<span>Pay</span></div>
+  <div class="tag">PRIVATE DEMO WALLET</div>
+ </div>
+ <div>◈</div>
+</header>
+
+<section class="card">
+ <div class="muted">TOTAL DEMO BALANCE</div>
+ <div class="balance" id="balance">NPR 1,000.00</div>
+
+ <div class="grid">
+  <div class="stat">
+   <div class="muted">Account</div>
+   <strong id="user">User 1</strong>
+  </div>
+  <div class="stat">
+   <div class="muted">Currency</div>
+   <strong>NPR</strong>
+  </div>
+ </div>
+
+ <label>Switch account</label>
+ <select id="account">
+  <option value="0">User 1</option>
+  <option value="1">User 2</option>
+ </select>
+</section>
+
+<section class="card">
+ <h3>Transfer Money</h3>
+ <div class="notice">
+  Educational demo only. No real money is transferred.
+ </div>
+
+ <label>Receiver</label>
+ <select id="receiver">
+  <option value="1">User 2</option>
+  <option value="0">User 1</option>
+ </select>
+
+ <label>Amount (NPR)</label>
+ <input type="number" id="amount" min="1" placeholder="Enter amount">
+
+ <button onclick="transfer()">Transfer Demo Money</button>
+ <p id="message" class="muted"></p>
+</section>
+
+<section class="card">
+ <h3>Transaction History</h3>
+ <div id="history" class="muted">No transactions yet.</div>
+</section>
+
+<button class="secondary" onclick="resetDemo()">Reset Demo Wallet</button>
+
+<footer>
+ YuvaPay Private © 2026<br>
+ Educational demo — Not a payment service
+</footer>
+
+</main>
+
+<script>
+const KEY="yuvapay_private_demo";
+
+function initialData(){
+ return {balances:[1000,1000],transactions:[]};
+}
+
+let wallet;
+
+try{
+ wallet=JSON.parse(localStorage.getItem(KEY))||initialData();
+ if(!Array.isArray(wallet.balances)||
+    wallet.balances.length!==2||
+    !Array.isArray(wallet.transactions)){
+  wallet=initialData();
+ }
+}catch(e){
+ wallet=initialData();
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(wallet));
+ render();
+}
+
+function render(){
+ const current=Number(document.getElementById("account").value);
+
+ document.getElementById("balance").textContent=
+ "NPR "+wallet.balances[current].toFixed(2);
+
+ document.getElementById("user").textContent=
+ "User "+(current+1);
+
+ document.getElementById("receiver").value=String(1-current);
+
+ const history=document.getElementById("history");
+ history.innerHTML="";
+
+ const list=wallet.transactions.filter(
+  t=>t.from===current||t.to===current
+ ).reverse();
+
+ if(!list.length){
+  history.textContent="No transactions yet.";
+  return;
+ }
+
+ list.forEach(t=>{
+  const sent=t.from===current;
+  const item=document.createElement("div");
+  item.className="transaction";
+  item.textContent=
+   (sent?"Sent to User ":"Received from User ")+
+   ((sent?t.to:t.from)+1)+
+   " · "+(sent?"-":"+")+" NPR "+t.amount.toFixed(2);
+
+  const date=document.createElement("small");
+  date.textContent=new Date(t.date).toLocaleString();
+  item.appendChild(date);
+  history.appendChild(item);
+ });
+}
+
+function transfer(){
+ const from=Number(document.getElementById("account").value);
+ const to=Number(document.getElementById("receiver").value);
+ const amount=Number(document.getElementById("amount").value);
+ const message=document.getElementById("message");
+
+ if(from===to){
+  message.textContent="Select another account.";
+  return;
+ }
+
+ if(!Number.isFinite(amount)||amount<=0){
+  message.textContent="Enter a valid amount.";
+  return;
+ }
+
+ if(amount>wallet.balances[from]){
+  message.textContent="Insufficient demo balance.";
+  return;
+ }
+
+ wallet.balances[from]-=amount;
+ wallet.balances[to]+=amount;
+
+ wallet.transactions.push({
+  from:from,to:to,amount:amount,date:Date.now()
+ });
+
+ document.getElementById("amount").value="";
+ message.textContent="Demo transfer successful!";
+ save();
+}
+
+function resetDemo(){
+ if(confirm("Reset all demo data?")){
+  wallet=initialData();
+  save();
+  document.getElementById("message").textContent="Demo reset complete.";
+ }
+}
+
+document.getElementById("account").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
